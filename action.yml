@@ -1,0 +1,32 @@
+name: falsezero
+description: Find commands in workflows and shell scripts that can fail while the step still exits 0.
+author: Ujwal A Krishna
+
+branding:
+  icon: alert-triangle
+  color: orange
+
+inputs:
+  path:
+    description: File or directory to check.
+    default: "."
+  args:
+    description: Extra flags, separated by spaces, for example "--strict --ignore vendor/**". Quotes are not interpreted.
+    default: ""
+  version:
+    description: falsezero version or dist-tag to run from npm.
+    default: latest
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        FALSEZERO_PATH: ${{ inputs.path }}
+        FALSEZERO_ARGS: ${{ inputs.args }}
+        FALSEZERO_VERSION: ${{ inputs.version }}
+      run: |
+        # Inputs arrive through the environment so that they cannot inject shell code.
+        # Splitting FALSEZERO_ARGS is intended; set -f keeps its globs from being expanded.
+        set -f
+        npx --yes "falsezero@${FALSEZERO_VERSION}" "${FALSEZERO_PATH}" ${FALSEZERO_ARGS}
