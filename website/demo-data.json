@@ -1,0 +1,112 @@
+{
+  "product": "falsezero",
+  "tagline": "Find the CI steps that fail and still turn green.",
+  "install": "npx falsezero",
+  "url": "https://falsezero.pages.dev",
+  "accent": "#fb923c",
+  "og": {
+    "command": "npx falsezero",
+    "text": "\u001b[1m.github/workflows/ci.yml:9\u001b[0m  \u001b[31merror\u001b[0m  pipefail\u001b[2m  test / Unit tests\u001b[0m\n    \u001b[36mrun: npm test --silent | tee test.log\u001b[0m\n    \"npm test --silent\" is piped into tee without pipefail: if it fails, the pipeline still has\n    the exit status of tee. Add \"set -o pipefail\", or \"shell: bash\" to a workflow step.\n\n\u001b[1m.github/workflows/ci.yml:11\u001b[0m  \u001b[31merror\u001b[0m  curl-no-fail\u001b[2m  test / Install the CLI\u001b[0m\n    \u001b[36mrun: curl -sSLo tool https://example.com/tool && chmod +x tool\u001b[0m\n    curl without --fail exits 0 on a 404 or 500, and saves the error page. Add --fail.\n"
+  },
+  "scenes": [
+    {
+      "title": "A green check that lies",
+      "caption": "One test fails, tee succeeds, and the step exits 0.",
+      "hold": 4500,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npm test --silent | tee test.log"
+        },
+        {
+          "type": "output",
+          "text": "ok 1 - adds two prices\nnot ok 2 - adds sales tax\n"
+        },
+        {
+          "type": "pause",
+          "ms": 700
+        },
+        {
+          "type": "command",
+          "text": "echo \"exit code $?\""
+        },
+        {
+          "type": "output",
+          "text": "exit code 0\n"
+        }
+      ]
+    },
+    {
+      "title": "Find the lost exit codes",
+      "caption": "falsezero reads the workflow and says which status is lost, and how to keep it.",
+      "hold": 9000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npx falsezero .github --disable or-true"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[1m.github/workflows/ci.yml:9\u001b[0m  \u001b[31merror\u001b[0m  pipefail\u001b[2m  test / Unit tests\u001b[0m\n    \u001b[36mrun: npm test --silent | tee test.log\u001b[0m\n    \"npm test --silent\" is piped into tee without pipefail: if it fails, the pipeline still has\n    the exit status of tee. Add \"set -o pipefail\", or \"shell: bash\" to a workflow step.\n\n\u001b[1m.github/workflows/ci.yml:11\u001b[0m  \u001b[31merror\u001b[0m  curl-no-fail\u001b[2m  test / Install the CLI\u001b[0m\n    \u001b[36mrun: curl -sSLo tool https://example.com/tool && chmod +x tool\u001b[0m\n    curl without --fail exits 0 on a 404 or 500, and saves the error page. Add --fail.\n\n\u001b[1m.github/workflows/ci.yml:13\u001b[0m  \u001b[31merror\u001b[0m  masked-status\u001b[2m  test / Read the version\u001b[0m\n    \u001b[36mrun: echo \"tag=$(gh release view --json tagName --jq .tagName)\" >> \"$GITHUB_OUTPUT\"\u001b[0m\n    The exit status of \"gh release view\" is lost inside echo, so a failure writes an empty value\n    and the step goes on. Assign the output to a variable first.\n\n\u001b[31m3 errors\u001b[0m, \u001b[0m0 warnings\u001b[0m in 4 scripts from 1 file\n"
+        }
+      ]
+    },
+    {
+      "title": "Shell scripts too",
+      "caption": "jq prints the word null for a missing key, so the test for an empty value never fires.",
+      "hold": 6500,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npx falsezero scripts"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[1mscripts/release.sh:4\u001b[0m  \u001b[31merror\u001b[0m  jq-null\n    \u001b[36mversion=$(jq -r .version package.json)\u001b[0m\n    jq prints the text \"null\" when '.version' is missing, so the later test for an empty version\n    never catches it. Use jq -e, or add '// empty' to the filter.\n\n\u001b[31m1 error\u001b[0m, \u001b[0m0 warnings\u001b[0m in 1 script from 1 file\n"
+        }
+      ]
+    },
+    {
+      "title": "The same project, fixed",
+      "caption": "One accepted failure stays, with a comment that says so.",
+      "hold": 4000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npx falsezero --strict"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[32mNo false greens found\u001b[0m in 4 scripts from 2 files; 1 ignored\n"
+        },
+        {
+          "type": "pause",
+          "ms": 700
+        },
+        {
+          "type": "command",
+          "text": "echo \"exit code $?\""
+        },
+        {
+          "type": "output",
+          "text": "exit code 0\n"
+        }
+      ]
+    },
+    {
+      "title": "Run it on every pull request",
+      "caption": "Add the GitHub Action and the check stays honest.",
+      "hold": 5000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "cat .github/workflows/exit-codes.yml"
+        },
+        {
+          "type": "output",
+          "text": "name: Exit codes\non: pull_request\njobs:\n  falsezero:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-node@v7\n        with:\n          node-version: 24\n      - uses: UjwalAKrishna/falsezero@v1\n"
+        }
+      ]
+    }
+  ]
+}
