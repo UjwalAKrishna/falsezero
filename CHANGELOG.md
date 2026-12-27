@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows Keep a Changelog and the project uses Semantic Versioning.
+
+## [Unreleased]
+
+First version, to be released as 1.0.0.
+
+### Added
+
+- Seven rules: `curl-no-fail`, `jq-null`, `pipefail`, `masked-status`, `or-true`, `continue-on-error`, `zero-tests`
+- Checks for GitHub Actions workflows, composite actions and shell scripts, following the shell options of each step
+- `# falsezero-ignore` comments, `--disable`, `--ignore` and `--strict`
+- Text, JSON and SARIF reports, and stdin input
+- GitHub Action and pre-commit hook

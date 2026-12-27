@@ -31,7 +31,7 @@ Out of scope: general shell style (ShellCheck does that), workflow syntax (actio
 | `--no-color` | Disable colour. `NO_COLOR` is honoured; `FORCE_COLOR=1` forces colour on. |
 | `-h, --help`, `-v, --version` | Usual meaning. |
 
-Exit codes: `0` nothing to report, `1` findings, `2` usage or runtime error, nothing to check, or a file that could not
+Exit codes: `0` no errors (warnings are allowed without `--strict`), `1` findings, `2` usage or runtime error, nothing to check, or a file that could not
 be read as shell or YAML. A linter about false greens must not be green about files it did not check.
 
 ### What is read
