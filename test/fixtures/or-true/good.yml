@@ -1,0 +1,18 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          docker stop web || true
+          rm -r build || true
+          grep -r TODO src || true
+          make clean || true
+          npm test || exit 1
+          npm test || { echo "failed"; exit 1; }
+          npm test || status=$?
+          npm run lint || echo "failed=true" >> "$GITHUB_OUTPUT"
+          npm run lint > lint.txt || true
+          report=$(npm run lint || true)
+          cargo --version || true
+          echo "$status $report"
