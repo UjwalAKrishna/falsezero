@@ -1,0 +1,59 @@
+{
+  "name": "falsezero",
+  "version": "1.0.0",
+  "description": "Finds CI commands that can fail while the step still exits 0: curl without --fail, pipes without pipefail, jq null, masked exit codes, tests that pass with no tests.",
+  "type": "module",
+  "bin": {
+    "falsezero": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm install --global=false --include=dev --ignore-scripts --no-save --no-audit --no-fund && npm run build",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UjwalAKrishna/falsezero.git"
+  },
+  "homepage": "https://falsezero.pages.dev",
+  "bugs": {
+    "url": "https://github.com/UjwalAKrishna/falsezero/issues"
+  },
+  "license": "MIT",
+  "author": "Ujwal A Krishna",
+  "keywords": [
+    "ci",
+    "github-actions",
+    "linter",
+    "lint",
+    "shell",
+    "bash",
+    "pipefail",
+    "exit-code",
+    "curl",
+    "jq",
+    "workflow",
+    "static-analysis",
+    "sarif",
+    "cli",
+    "pre-commit"
+  ],
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
