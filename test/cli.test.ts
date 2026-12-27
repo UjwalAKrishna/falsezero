@@ -20,11 +20,13 @@ const ESC = "\u001b";
 let root = "";
 
 function falsezero(args: string[], input = "", env = {}) {
+  // Node itself warns on stderr when both are set, even to nothing.
+  const { NO_COLOR, FORCE_COLOR, ...inherited } = process.env;
   const result = spawnSync(process.execPath, [CLI, ...args], {
     cwd: root,
     input,
     encoding: "utf8",
-    env: { ...process.env, NO_COLOR: "", FORCE_COLOR: "", ...env },
+    env: { ...inherited, ...env },
   });
   return { ...result, code: result.status };
 }
@@ -158,6 +160,13 @@ describe("cli", () => {
   it("checks a file once, however often it is named", () => {
     const { stdout } = falsezero(["bad", "bad/.github/workflows/ci.yml"]);
     assert.match(stdout, /1 error, 0 warnings in 1 script from 1 file/);
+  });
+
+  it("finds workflows from inside .github", () => {
+    for (const path of ["bad/.github", "bad/.github/workflows"]) {
+      const { stdout } = falsezero([path]);
+      assert.match(stdout, /1 error, 0 warnings in 1 script from 1 file/);
+    }
   });
 
   it("colours on request only", () => {
