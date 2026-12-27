@@ -1,0 +1,18 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tests
+        # want continue-on-error
+        continue-on-error: true
+        run: npm test
+      - uses: golangci/golangci-lint-action@v9
+        # want continue-on-error
+        continue-on-error: true
+  lint:
+    runs-on: ubuntu-latest
+    # want continue-on-error
+    continue-on-error: true
+    steps:
+      - run: npm run lint

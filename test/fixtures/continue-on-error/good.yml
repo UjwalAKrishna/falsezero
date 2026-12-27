@@ -1,0 +1,22 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Only the experimental versions may fail.
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      matrix:
+        experimental: [true, false]
+    steps:
+      - id: tests
+        continue-on-error: true
+        run: npm test
+      - if: steps.tests.outcome == 'failure'
+        run: exit 1
+      - name: Upload is not a check
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+      - continue-on-error: true
+        run: ./notify.sh
+      - continue-on-error: false
+        run: npm run lint

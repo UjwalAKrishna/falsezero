@@ -1,0 +1,17 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # want or-true
+      - run: npm test || true
+      - run: |
+          # want or-true
+          npx eslint . || :
+          # want or-true
+          pytest -q || echo "some tests failed"
+          # want or-true
+          cd app && yarn lint || exit 0
+      - run: |
+          # want or-true
+          sudo -E env CI=1 make -C native check || true
