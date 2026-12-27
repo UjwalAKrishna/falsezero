@@ -593,7 +593,7 @@ class Analyzer {
             : "";
       this.report(
         "curl-no-fail",
-        `curl without --fail exits 0 when the server answers with an error such as 404 or 500${consequence(options.output ?? outputFile(command)?.value ?? null, next)}. Add --fail (or --fail-with-body)${fix}.`,
+        `curl without --fail exits 0 on a 404 or 500${consequence(options.output ?? outputFile(command)?.value ?? null, next)}. Add --fail${fix}.`,
         command.start,
         place.statement,
       );
@@ -881,10 +881,10 @@ function teeTarget(command: Command): string | null {
 
 function consequence(file: string | null, next: Command | undefined): string {
   if (next !== undefined && isSimple(next)) {
-    return `, and the error page goes to ${unwrap(next).name || "the next command"}`;
+    return `, and pipes the error page into ${unwrap(next).name || "the next command"}`;
   }
   if (file !== null && !isDevNullName(file)) {
-    return ", and the error page is saved as the file";
+    return ", and saves the error page";
   }
   return "";
 }
