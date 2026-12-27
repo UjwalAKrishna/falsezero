@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Unit tests
-        run: npm test 2>&1 | tee test.log
+        run: npm test --silent | tee test.log
       - name: Install the CLI
         run: curl -sSLo tool https://example.com/tool && chmod +x tool
       - name: Read the version
