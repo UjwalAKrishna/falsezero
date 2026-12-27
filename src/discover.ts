@@ -111,9 +111,11 @@ export async function discoverFiles(
   const isIgnored = (file: string): boolean =>
     patterns.some((pattern) => pattern.test(file));
   const files = (await listWithGit(root)) ?? (await walk(root, isIgnored));
+  // `falsezero .github` lists workflows/ci.yml, which only the full path shows to be a workflow.
+  const prefix = root.replaceAll("\\", "/");
   // git lists an unmerged file once per stage.
   return [...new Set(files)]
-    .filter((file) => isTarget(file) && !isIgnored(file))
+    .filter((file) => isTarget(`${prefix}/${file}`) && !isIgnored(file))
     .sort();
 }
 
