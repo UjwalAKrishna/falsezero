@@ -17,5 +17,6 @@ First version, to be released as 1.0.0.
 
 ### Fixed
 
+- `curl ... | sh` is no longer reported when a later command in the step fails without the installed tool
 - A script with a byte order mark or a no-break space, or with a stray `|` or `(` in the list of a `for`, used up all memory
 - A `jq` filter with a long key name could take minutes to check

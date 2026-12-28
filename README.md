@@ -84,6 +84,8 @@ Error. Without `pipefail` a pipeline has the status of its last command. A workf
 
 Reported when a test, lint, build or download command is piped into a filter (`tee`, `sed`, `sort`, `jq` and others) or a download into `sh`. Not reported: harmless sources such as `echo` and `cat`, pipelines that end in `grep`, scripts that read `PIPESTATUS`, and logs that a later command examines.
 
+`curl ... | sh` is also left alone when a later line of the same step cannot work without the tool, as in `curl -sfL https://get.k3s.io | sh -` followed by `sudo k3s kubectl get nodes`. The tool must be named in the URL, the later command must be unconditional, and tools that GitHub's runners already have, such as `kubectl` or `rustup`, do not count: an old version there would hide the failed download. On a self-hosted runner that already has the tool, this can miss a real problem.
+
 ### masked-status
 
 Error. The failure of a command inside `$( )` is replaced by the success of the command around it, or `$?` is read one command too late.
@@ -246,7 +248,7 @@ The rules were tuned on the workflows and scripts of 20 open source repositories
 - 1: `jq -e` at the end of the pipe already failed on empty input
 - 1: the output, not the status, was what the script wanted
 
-The last three were fixed afterwards, with fixtures, and errors in steps marked `continue-on-error` are no longer reported. The same run then gives 31 findings, 2 of them wrong, but these repositories no longer count as unseen. How many false greens it misses was not measured. The file that was not checked holds a multi-line string that the YAML parser rejects.
+All five were fixed afterwards, with fixtures, and errors in steps marked `continue-on-error` are no longer reported. The same run then gives 29 findings, none of them known to be wrong, but these repositories no longer count as unseen. How many false greens it misses was not measured. The file that was not checked holds a multi-line string that the YAML parser rejects.
 
 Repositories: angular, argo-cd, ripgrep, containerd, elasticsearch, etcd, fastapi, playwright, TypeScript, n8n, neovim, nginx, codex, pandas, requests, pytest, rails, redis, rust, scikit-learn, spring-boot, supabase, svelte, tokio, traefik, vite, vue core, webpack.
 

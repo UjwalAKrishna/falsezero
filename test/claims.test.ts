@@ -78,6 +78,13 @@ const claims: Record<string, Claim> = {
     bad: `curl -fsS ${SITE}/404 | bash`,
     good: `set -o pipefail\ncurl -fsS ${SITE}/404 | bash`,
   },
+  // The path of the URL doubles as the name of the tool that was not installed.
+  "a missing tool stops the step after a failed installer": {
+    rule: "pipefail",
+    needs: ["bash", "curl"],
+    bad: `curl -fsS ${SITE}/404 | bash\necho finished`,
+    good: `curl -fsS ${SITE}/404 | bash\n404\necho finished`,
+  },
   "curl saves the error page": {
     rule: "curl-no-fail",
     needs: ["bash", "curl"],

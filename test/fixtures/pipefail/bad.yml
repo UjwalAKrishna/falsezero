@@ -27,3 +27,17 @@ jobs:
           echo "$tag"
       # want pipefail
       - run: make check | tee check.log || exit 1
+      - name: The runner already has a kubectl
+        run: |
+          # want pipefail
+          curl -fsSL https://example.com/kubectl/install.sh | sh
+          kubectl version --client
+      - name: The missing tool is not noticed
+        run: |
+          # want pipefail
+          curl -sfL https://get.k3s.io | sh -
+          k3s --version || true
+      - run: |
+          # want pipefail
+          curl -sfL https://get.k3s.io | sh -
+          if [ -n "$DEBUG" ]; then k3s --version; fi
