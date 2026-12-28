@@ -13,3 +13,4 @@ First version, to be released as 1.0.0.
 - `# falsezero-ignore` comments, `--disable`, `--ignore` and `--strict`
 - Text, JSON and SARIF reports, and stdin input
 - GitHub Action and pre-commit hook
+- Test output that names the claims it could not run and the tool that is missing
