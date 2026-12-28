@@ -103,6 +103,8 @@ describe("parseShell", () => {
     "a stray done": ["a; done", 3],
     "a stray parenthesis": ["a )", 2],
     "a missing command": ["a && ", 5],
+    "a pipe in a for list": ["for a in b | c; do d; done", 11],
+    "a parenthesis in a for list": ["for a in b (c); do d; done", 11],
   };
   for (const [name, [source, offset]] of Object.entries(invalid)) {
     it(`reports ${name}`, () => {
@@ -112,6 +114,12 @@ describe("parseShell", () => {
       );
     });
   }
+
+  // Both once made the parser add empty words until the memory was full.
+  it("takes a byte order mark and a no-break space as part of a word", () => {
+    assert.deepEqual(words("\uFEFFecho a"), [["\uFEFFecho", "a"]]);
+    assert.deepEqual(words("echo a\u00A0b"), [["echo", "a\u00A0b"]]);
+  });
 
   it("refuses endless nesting instead of overflowing the stack", () => {
     assert.throws(() => parseShell("$(".repeat(5000)), ShellSyntaxError);
