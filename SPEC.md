@@ -79,7 +79,8 @@ action.yml          composite GitHub Action
 ## 5. Test plan
 - Parser: constructs found in CI scripts, positions, syntax errors.
 - Every rule: a `bad` fixture whose exact finding lines are asserted, a `good` fixture with none, and an ignored case.
-- Claims about bash, curl and jq are run for real against a local HTTP server where those tools are present (Linux and macOS CI).
+- Claims about bash, curl and jq are run for real against a local HTTP server where those tools are present. A skipped claim
+  names the missing tool; `REQUIRE_TOOLS=1` (Linux and macOS CI) makes it a failure.
 - CLI: exit codes, stdin, JSON, SARIF, `--output`, nothing-to-check and unparseable input.
 - A measured run on workflow files of several open source repositories, every finding read by hand, counts in the README.
 

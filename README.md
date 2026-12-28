@@ -245,7 +245,7 @@ Repositories: angular, argo-cd, ripgrep, containerd, elasticsearch, etcd, fastap
 
 ## Tech stack
 
-TypeScript compiled to ESM. One runtime dependency, [`yaml`](https://www.npmjs.com/package/yaml), for exact positions in workflow files. The shell parser is part of this repository. Tests use `node:test`; `test/claims.test.ts` runs the claims behind the rules against real bash, curl, jq and npm.
+TypeScript compiled to ESM. One runtime dependency, [`yaml`](https://www.npmjs.com/package/yaml), for exact positions in workflow files. The shell parser is part of this repository. Tests use `node:test`; `test/claims.test.ts` runs the claims behind the rules against real bash, curl, jq and npm. A claim whose tool is not on `PATH` is skipped, and the output names the tool. Windows has no `jq` by default, so three claims are skipped there until you install it. `REQUIRE_TOOLS=1` turns a missing tool into a failure; CI sets it on Linux and macOS.
 
 ## Deploy the site
 

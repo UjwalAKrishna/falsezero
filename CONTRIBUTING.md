@@ -23,6 +23,8 @@ npm test
 
 All four must pass.
 
+`npm test` also runs real bash, curl, jq and npm. Tests that need a missing tool are skipped with the reason in the output, most often `jq` on Windows. Install it, or set `REQUIRE_TOOLS=1` to make a missing tool fail the run.
+
 ## Branches
 
 Branch from `develop` and use one of these prefixes, followed by a short kebab-case description:
