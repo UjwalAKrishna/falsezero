@@ -117,13 +117,13 @@
   <section id="rules" class="wrap section" aria-labelledby="rules-title">
     <div class="head" data-reveal>
       <p class="kicker">Rules</p>
-      <h2 id="rules-title">Seven rules. Quiet unless it matters.</h2>
+      <h2 id="rules-title">Eight rules. Quiet unless it matters.</h2>
     </div>
     <div class="bento">
       <article class="card span4" data-reveal>
         <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 10v4M12 17h.01"/></svg>
         <h3>What it reports</h3>
-        <p>Errors are statuses lost by accident and make the exit code 1. Warnings are statuses given up on purpose, and do so only with <code>--strict</code>.</p>
+        <p>Errors are statuses lost by accident and make the exit code 1. Warnings are statuses given up on purpose or often caught later, and do so only with <code>--strict</code>.</p>
         <table class="findings">
           <thead><tr><th scope="col">Rule</th><th scope="col">Reports</th><th scope="col">Severity</th></tr></thead>
           <tbody>
@@ -131,6 +131,7 @@
             <tr><th scope="row"><code>jq-null</code></th><td><code>jq</code> without <code>-e</code> as a condition, or its <code>null</code> tested with <code>-z</code> or <code>-n</code></td><td><span class="severity error">error</span></td></tr>
             <tr><th scope="row"><code>pipefail</code></th><td>A test, build or download piped into a filter such as <code>tee</code> without <code>pipefail</code></td><td><span class="severity error">error</span></td></tr>
             <tr><th scope="row"><code>masked-status</code></th><td>A failure hidden by <code>export</code>, <code>local</code> or <code>echo</code>, and <code>$?</code> read too late</td><td><span class="severity error">error</span></td></tr>
+            <tr><th scope="row"><code>and-list</code></th><td>A failing test, build or <code>cd</code> before <code>&amp;&amp;</code>, which <code>set -e</code> does not act on</td><td><span class="severity warning">warning</span></td></tr>
             <tr><th scope="row"><code>or-true</code></th><td><code>|| true</code> after a test, lint or build command</td><td><span class="severity warning">warning</span></td></tr>
             <tr><th scope="row"><code>continue-on-error</code></th><td><code>continue-on-error: true</code> on such a step when nothing reads its outcome</td><td><span class="severity warning">warning</span></td></tr>
             <tr><th scope="row"><code>zero-tests</code></th><td>Flags that let a run without tests pass, such as <code>--passWithNoTests</code></td><td><span class="severity warning">warning</span></td></tr>
@@ -161,7 +162,7 @@
         <h3>What it is not</h3>
         <ul class="not">
           <li><strong>Not a style checker.</strong> ShellCheck covers shell mistakes in general, and actionlint covers workflow syntax.</li>
-          <li><strong>Not a proof.</strong> A clean report means none of these seven patterns was found.</li>
+          <li><strong>Not a proof.</strong> A clean report means none of these eight patterns was found.</li>
           <li><strong>Not for every shell.</strong> PowerShell, <code>cmd</code> and Python steps are skipped and counted.</li>
         </ul>
       </article>
