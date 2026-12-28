@@ -63,6 +63,9 @@ whose findings are too often caught by a later command to fail a build (measured
 loop does not. Not reported: lists with `||`, conditions, `&& exit`, `&& x=1` and other lists that ask a question, a following read
 of `$?`, and downloads and package installs before `&&`, because the next command needs what they fetch.
 
+`pipefail` leaves out a download piped into a shell when a later, unconditional command in the same list runs the tool named in the
+URL, or changes the mode or owner of a file with that name, and the tool is not part of GitHub's runner images.
+
 ### Ignoring a finding
 `# falsezero-ignore <rule>[, <rule>]` at the end of the line, or on its own line directly above. Text after `--` is a reason.
 Without a rule name every rule is ignored for that line. Works in YAML and in shell comments.
