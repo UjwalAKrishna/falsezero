@@ -1,7 +1,7 @@
 /**
  * Runs the claims behind the rules for real: the reported script fails inside and exits 0, and the
- * fixed one does not. Needs bash, curl and jq. CI sets REQUIRE_TOOLS so that the cases cannot be
- * skipped there without anybody noticing.
+ * fixed one does not. Needs bash, curl, jq and npm. A case whose tool is missing is skipped, and the
+ * first test says which and why. CI sets REQUIRE_TOOLS so that nothing can be skipped there.
  */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -162,7 +162,18 @@ describe("claims, run for real", () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  it("has every tool where CI requires it", () => {
+  it("names the tools that are missing, and fails where CI requires them", (t) => {
+    const missing = Object.entries(tools).flatMap(([tool, present]) =>
+      present ? [] : [tool],
+    );
+    const skipped = Object.values(claims).filter(({ needs }) =>
+      needs.some((tool) => !tools[tool]),
+    ).length;
+    if (skipped > 0) {
+      t.diagnostic(
+        `${skipped} of ${Object.keys(claims).length} claims NOT RUN: ${missing.join(", ")} not found on PATH. REQUIRE_TOOLS=1 turns this into a failure.`,
+      );
+    }
     if (process.env.REQUIRE_TOOLS !== "1") return;
     assert.deepEqual(tools, { bash: true, curl: true, jq: true, npm: true });
   });
@@ -171,7 +182,8 @@ describe("claims, run for real", () => {
     claims,
   )) {
     const missing = needs.filter((tool) => !tools[tool]);
-    const skip = missing.length > 0 ? `needs ${missing.join(", ")}` : false;
+    const skip =
+      missing.length > 0 ? `${missing.join(", ")} not found on PATH` : false;
     it(name, { skip }, async () => {
       const rules = (script: string) =>
         checkFile("a.sh", `#!/bin/bash -e\n${script}\n`).findings.map(
