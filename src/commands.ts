@@ -383,7 +383,9 @@ export function readJq(args: readonly Word[]): JqOptions {
 
 /** `.a.b`, `.["a"]`, `.a[0]`: prints `null` when the key is missing. Iterators print nothing. */
 export function isPlainPath(filter: string): boolean {
-  return /^\s*\.(?:\[?"[^"]*"\]?|[A-Za-z_]\w*|\[-?\d+\])(?:\.?(?:\[?"[^"]*"\]?|[A-Za-z_]\w*|\[-?\d+\]))*\s*$/.test(
+  // Each step starts with its own character. With an optional dot before a name, the time to reject
+  // a filter doubles with every letter.
+  return /^\s*\.(?:"[^"]*"|\["[^"]*"\]|[A-Za-z_]\w*|\[-?\d+\])(?:\."[^"]*"|\.?\["[^"]*"\]|\.[A-Za-z_]\w*|\.?\[-?\d+\])*\s*$/.test(
     filter,
   );
 }
