@@ -456,7 +456,9 @@ class Parser {
         for (;;) {
           this.skipBlanks();
           if (/^[;\n]?$/.test(this.at())) break;
+          const before = this.position;
           words.push(this.readWord());
+          if (this.position === before) this.fail(`unexpected "${this.at()}"`);
         }
       }
     }
@@ -660,7 +662,8 @@ class Parser {
     };
     while (this.position < this.end) {
       const char = this.at();
-      if (/^[\s;&|]$/.test(char)) break;
+      // Not \s, which also matches a byte order mark and a no-break space. The shell does not.
+      if (/^[ \t\r\n;&|]$/.test(char)) break;
       if ((char === "<" || char === ">") && this.at(1) === "(") {
         this.position += 2;
         this.readSubstitution(word, "process");

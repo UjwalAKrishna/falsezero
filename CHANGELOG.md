@@ -14,3 +14,8 @@ First version, to be released as 1.0.0.
 - Text, JSON and SARIF reports, and stdin input
 - GitHub Action and pre-commit hook
 - Test output that names the claims it could not run and the tool that is missing
+
+### Fixed
+
+- A script with a byte order mark or a no-break space, or with a stray `|` or `(` in the list of a `for`, used up all memory
+- A `jq` filter with a long key name could take minutes to check
