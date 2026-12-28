@@ -99,6 +99,8 @@ interface Place {
   background: boolean;
   pipeline: Pipeline;
   statement: AndOr;
+  /** The statements after this one in the same list. */
+  later: AndOr[];
   pipefail: boolean | null;
 }
 
@@ -140,6 +142,39 @@ const FILTERS = new Set([
   "wc",
   "xcbeautify",
   "xcpretty",
+]);
+/** Tools with an install script that GitHub's runner images already contain. */
+const PREINSTALLED = new Set([
+  "aws",
+  "az",
+  "bazel",
+  "brew",
+  "bun",
+  "cargo",
+  "composer",
+  "conda",
+  "deno",
+  "docker",
+  "dotnet",
+  "gh",
+  "git",
+  "go",
+  "helm",
+  "kind",
+  "kubectl",
+  "kustomize",
+  "minikube",
+  "node",
+  "npm",
+  "nvm",
+  "pnpm",
+  "pulumi",
+  "python",
+  "rust",
+  "rustup",
+  "terraform",
+  "uv",
+  "yarn",
 ]);
 const INTERPRETERS = /^(?:ba|da|z|k)?sh$|^(?:python|perl|ruby|node)[\d.]*$/;
 /** Commands that fail by themselves when a download is an error page or empty. */
@@ -307,6 +342,7 @@ class Analyzer {
           background: statement.background,
           pipeline,
           statement,
+          later: list.slice(index + 1),
           pipefail: this.options.pipefail,
         };
         if (following.length > 0 || pipeline.negated) {
@@ -540,6 +576,9 @@ class Analyzer {
           !HARMLESS_SOURCES.test(run.name) &&
           !readsHelp(run));
       if (!isLoss) continue;
+      if (readsScript && isDownload && this.isToolNeeded(run, place.later)) {
+        return;
+      }
       const effect = readsScript
         ? `if it fails, ${sink.name} runs an empty script and exits 0`
         : `if it fails, the pipeline still has the exit status of ${sink.name}`;
@@ -551,6 +590,43 @@ class Analyzer {
       );
       return;
     }
+  }
+
+  /**
+   * `curl https://get.k3s.io | sh` followed by `k3s ...`: without the installer the tool is missing,
+   * and set -e stops there. Only for tools that are not on the runner already, because an old
+   * version there would hide the failed download.
+   */
+  private isToolNeeded(download: Invocation, later: AndOr[]): boolean {
+    if (this.options.errexit !== true || this.isErrexitIgnored) return false;
+    const url = download.args.find(({ value }) => /^https?:/.test(value));
+    if (url === undefined || url.dynamic) return false;
+    const names = new Set(url.value.split(/[^A-Za-z0-9]+/));
+    for (const { first, rest, background } of later) {
+      const [command] = first.commands;
+      if (!isSimple(command)) continue;
+      const { name, args } = unwrap(command);
+      if (/^(?:set|exit|return|exec)$/.test(name)) return false;
+      if (first.negated || background || first.commands.length > 1) continue;
+      if (rest.length > 0) continue;
+      if (names.has(name) && !PREINSTALLED.has(name)) return true;
+      // `chmod` on a file that only the installer creates.
+      if (!/^(?:chmod|chown)$/.test(name)) continue;
+      const path = args[args.length - 1]?.value ?? "";
+      const base = path.replace(/^.*\//, "");
+      if (
+        path.startsWith("/") &&
+        names.has(base) &&
+        !PREINSTALLED.has(base) &&
+        !args.some(({ value }) =>
+          /^(?:-[a-zA-Z]*f|--silent|--quiet)/.test(value),
+        ) &&
+        !this.source.includes(`mkdir -p ${path}`)
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** `cmd | tee log` followed by `grep ... log`: the log decides, not the status. */
