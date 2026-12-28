@@ -47,7 +47,7 @@ examples/leaky/.github/workflows/ci.yml:9  error  pipefail  test / Unit tests
 
 ## Rules
 
-Errors are statuses lost by accident. Warnings are statuses given up on purpose in the text of the script; they fail the run only with `--strict`.
+Errors are statuses lost by accident. Warnings are statuses given up on purpose in the text of the script, plus `and-list`, which is right less often than the errors. Warnings fail the run only with `--strict`.
 
 ### curl-no-fail
 
@@ -95,6 +95,24 @@ npm test; echo done; if [ $? -ne 0 ]; then exit 1; fi      # reported
 ```
 
 Only commands that fail in practice count (tests, builds, `curl -f`, `gh`, cloud CLIs, scripts), not `date` or `pwd`.
+
+### and-list
+
+Warning. `set -e`, which GitHub turns on for every `run` step, does not act on a command that `&&` follows. When it fails, the rest of the list is skipped and the script goes on.
+
+```sh
+npm run build && npm run deploy               # reported: a failed build skips the deploy
+echo "released"                               # and the step ends here with exit code 0
+
+cd api && npm test                            # reported: no directory, no tests, no error
+echo "tested"
+```
+
+Fix: put the commands on separate lines. Only tests, builds, scripts and uploads count, and `cd` before one of them.
+
+Not reported: a list that ends the script, a subshell or a function, where its status still counts; lists with `||`; questions such as `grep -q x file && y=1` or `check.sh && exit 0`; and `npm ci && ...`, `apt-get update && ...` or `curl -f ... && tar ...`, because the next command nearly always needs what they fetch.
+
+It is a warning because a later command often fails for the same reason. See [the numbers](#the-and-list-rule).
 
 ### or-true
 
@@ -232,13 +250,28 @@ The last three were fixed afterwards, with fixtures, and errors in steps marked 
 
 Repositories: angular, argo-cd, ripgrep, containerd, elasticsearch, etcd, fastapi, playwright, TypeScript, n8n, neovim, nginx, codex, pandas, requests, pytest, rails, redis, rust, scikit-learn, spring-boot, supabase, svelte, tokio, traefik, vite, vue core, webpack.
 
+### The and-list rule
+
+This rule was added later and measured on its own. A first version was tried on 39 repositories and reported 19 lists, of which 10 were wrong, 8 right and 1 unclear. Most of the wrong ones were downloads, so those were dropped. The final version then ran on 32 repositories it had not seen, on workflows, actions and shell scripts, cloned on 2026-12-28. Every finding was read by hand.
+
+| 32 repositories, 4554 files, 6955 scripts | Count |
+| :-- | --: |
+| `and-list` findings, in 4 repositories | 19 |
+| Correct: the script goes on and nothing later notices | 11 |
+| Wrong: a later command fails because of it anyway | 8 |
+
+Seventeen of the findings are in shell scripts. In 3575 workflow and action scripts there were two, both wrong. Expect the rule to be useful for build scripts and quiet in workflows. With `--strict`, consider `--disable and-list`.
+
+Among the correct ones are scripts that install a compiler and exit 0 when it does not compile. Whether a later command notices was judged by reading, not by running the scripts.
+
+Repositories: beam, pulsar, superset, crossplane, dask, compose, dotnet runtime, esp-idf, go-ethereum, flux2, consul, vault, home-assistant supervisor, telegraf, jaeger, k3s, knative serving, kubernetes, linkerd2, longhorn, moby, nextcloud, opentelemetry-collector, opencv, zfs, Paddle, pytorch audio, rancher, ray, tekton pipeline, tensorflow, zephyr.
+
 ## Limitations
 
-- It knows seven patterns. A clean report does not prove that every failure is seen.
+- It knows eight patterns. A clean report does not prove that every failure is seen.
 - PowerShell, `cmd`, Python, zsh and fish steps are skipped. So are other CI systems, `Makefile`s and `package.json` scripts.
 - In a script without `set -e`, a failure in the middle never stops the script. Only the last command and conditions are checked there.
 - A script without a shebang may be sourced by one that sets options, so rules that depend on them stay quiet.
-- In `a && b`, `set -e` does not act on a failure of `a`. This is not reported yet.
 - Steps are checked one at a time. A later step that catches the problem is not seen.
 - It does not look at which tests exist, so `node --test "wrong/**"` is not reported.
 - `falsezero` checks what is written, not what `${{ }}` expressions or variables turn into.
