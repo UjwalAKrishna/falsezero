@@ -39,6 +39,11 @@ export const RULES = {
     severity: "error",
     summary: "another command replaces the exit status",
   },
+  // A warning: in about four of ten cases a later command fails because of it anyway.
+  "and-list": {
+    severity: "warning",
+    summary: "set -e does not act on a failure before &&",
+  },
   "or-true": {
     severity: "warning",
     summary: "|| true discards the result of a test, lint or build",
@@ -85,6 +90,8 @@ interface Place {
   destination: Destination;
   /** True when nothing after this pipeline in the list can overwrite its status. */
   isFinal: boolean;
+  /** True when a failure of the whole statement stops the script, also when it ends an enclosing block. */
+  escapes: boolean;
   /** The pipeline that runs when this one fails. */
   handler: Pipeline | null;
   /** True when `&&` or `||` follows. */
@@ -209,6 +216,8 @@ class Analyzer {
     position: number;
   }[] = [];
   private outerStatement: AndOr | null = null;
+  /** Inside a condition, or before `&&` or `||`, where `set -e` is off for every command. */
+  private isErrexitIgnored = false;
 
   constructor(source: string, options: ShellOptions) {
     this.source = source;
@@ -227,6 +236,7 @@ class Analyzer {
     ) {
       this.options = { ...options };
       this.outerStatement = null;
+      this.isErrexitIgnored = false;
       this.visitCommand(definition.body, null);
     }
     this.checkCurls();
@@ -254,13 +264,28 @@ class Analyzer {
     this.options = saved;
   }
 
-  private visitList(list: AndOr[], destination: Destination): void {
+  private ignoringErrexit(visit: () => void): void {
+    const saved = this.isErrexitIgnored;
+    this.isErrexitIgnored = true;
+    visit();
+    this.isErrexitIgnored = saved;
+  }
+
+  /** `escapes`: a failure of the last statement still stops the script. */
+  private visitList(
+    list: AndOr[],
+    destination: Destination,
+    escapes = destination.kind === "script",
+  ): void {
     const isNested =
       destination.kind === "assignment" || destination.kind === "lost";
     list.forEach((statement, index) => {
       const isLast = index === list.length - 1;
       if (!isNested) this.outerStatement = statement;
       this.checkStaleStatus(list, index);
+      if (!isNested && !(isLast && escapes)) {
+        this.checkAndList(statement, list[index + 1]);
+      }
       const pipelines = [
         statement.first,
         ...statement.rest.map(({ pipeline }) => pipeline),
@@ -273,16 +298,20 @@ class Analyzer {
           failure !== -1 && failure === following.length - 1
             ? (following[failure]?.pipeline ?? null)
             : null;
-        this.visitPipeline(pipeline, {
+        const place: Place = {
           destination: isLast ? destination : { kind: "body" },
           isFinal: isLast && following.length === 0,
+          escapes: isLast && escapes,
           handler,
           isTested: following.length > 0,
           background: statement.background,
           pipeline,
           statement,
           pipefail: this.options.pipefail,
-        });
+        };
+        if (following.length > 0 || pipeline.negated) {
+          this.ignoringErrexit(() => this.visitPipeline(pipeline, place));
+        } else this.visitPipeline(pipeline, place);
         if (!isNested) this.outerStatement = statement;
       });
     });
@@ -310,6 +339,13 @@ class Analyzer {
       : place?.isFinal
         ? place.destination
         : { kind: "body" };
+    // A function call and a subshell are commands of their own, so set -e sees how they end. A
+    // group, `if` or `case` that ends with a failed `a && b` does not stop the script.
+    const escapes =
+      place === null ||
+      isPiped ||
+      command.type === "subshell" ||
+      (place.isFinal && place.escapes);
     switch (command.type) {
       case "simple":
         if (place !== null) this.visitSimple(command, place, position);
@@ -319,26 +355,32 @@ class Analyzer {
         this.visitWords(command.words, { kind: "lost" });
         break;
       case "group":
-        this.visitList(command.body, inner);
+        this.visitList(command.body, inner, escapes);
         break;
       case "subshell":
-        this.inScope(() => this.visitList(command.body, inner));
+        this.inScope(() => this.visitList(command.body, inner, escapes));
         break;
       case "if":
         for (const { condition, body } of command.branches) {
-          this.visitList(condition, { kind: "if" });
-          this.visitList(body, inner);
+          this.ignoringErrexit(() =>
+            this.visitList(condition, { kind: "if" }, false),
+          );
+          this.visitList(body, inner, escapes);
         }
-        this.visitList(command.otherwise, inner);
+        this.visitList(command.otherwise, inner, escapes);
         break;
       case "loop":
-        this.visitList(command.condition, { kind: "loop" });
+        this.ignoringErrexit(() =>
+          this.visitList(command.condition, { kind: "loop" }, false),
+        );
         this.visitWords(command.words, { kind: "lost" });
-        this.visitList(command.body, { kind: "body" });
+        this.visitList(command.body, { kind: "body" }, false);
         break;
       case "case":
         this.visitWords([command.subject], { kind: "lost" });
-        for (const arm of command.arms) this.visitList(arm, inner);
+        for (const arm of command.arms) {
+          this.visitList(arm, inner, escapes);
+        }
         break;
       case "function":
         this.definedNames.add(command.name);
@@ -523,6 +565,71 @@ class Analyzer {
           line.includes(name) &&
           /\b(?:e?grep|rg|diff|cmp|jq|awk|test)\b|\[/.test(line),
       );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // and-list
+
+  /** `a && b` where a failure of `a` neither runs `b` nor stops the script. */
+  private checkAndList(statement: AndOr, next: AndOr | undefined): void {
+    const { first, rest, background } = statement;
+    if (this.options.errexit !== true || this.isErrexitIgnored) return;
+    if (rest.length === 0 || background) return;
+    if (rest.some(({ op }) => op === "||")) return;
+    if (next !== undefined && readsStatus(next) !== null) return;
+    const pipelines = [first, ...rest.map(({ pipeline }) => pipeline)];
+    // `a && found=1` and `a && exit 0` ask a question. "No" is a normal answer.
+    if (pipelines.slice(1).some(recordsAnswer)) return;
+    const lost =
+      this.lostCommand(pipelines, (command) => this.mustSucceed(command)) ??
+      // `cd api && npm test`: without the directory the tests do not run.
+      this.lostCommand(
+        pipelines,
+        (command, index) =>
+          pipelines
+            .slice(index + 1)
+            .some(({ commands }) =>
+              commands.some((later) => this.mustSucceed(later)),
+            ) && entersDirectory(command, pipelines.slice(0, index)),
+      );
+    if (lost === null) return;
+    this.report(
+      "and-list",
+      `If "${describe(unwrap(lost))}" fails, the rest of the && list is skipped and the script goes on: set -e does not act on a command before &&. Put the commands on separate lines.`,
+      lost.start,
+      statement,
+    );
+  }
+
+  /** The first match among the commands whose failure `&&` hides, which are all but the last. */
+  private lostCommand(
+    pipelines: Pipeline[],
+    matches: (command: Command, index: number) => boolean,
+  ): SimpleCommand | null {
+    for (const [index, pipeline] of pipelines.slice(0, -1).entries()) {
+      const { commands, negated } = pipeline;
+      const last = commands[commands.length - 1];
+      // grep decides by itself.
+      if (negated || !isSimple(last) || /grep$/.test(unwrap(last).name)) {
+        continue;
+      }
+      const candidates = this.options.pipefail === true ? commands : [last];
+      const lost = candidates.find((command) => matches(command, index));
+      if (isSimple(lost)) return lost;
+    }
+    return null;
+  }
+
+  /** A command that does work of its own, as opposed to one that asks a question. */
+  private mustSucceed(command: Command): boolean {
+    if (!isSimple(command) || command.words.length === 0) return false;
+    const isProbe = command.redirects.some(
+      ({ op, fd, target }) =>
+        isDevNull(target) && (fd === "2" || op === "&>" || op === "&>>"),
+    );
+    const run = unwrap(command);
+    if (isProbe || this.definedNames.has(run.name)) return false;
+    return isCheck(run) || isWork(run);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -906,6 +1013,39 @@ function plainJq(
   return { command, filter };
 }
 
+/** `&& exit 0`, `&& break`, `&& found=1`, `&& echo found=1 >> file`, `&& :`. */
+function recordsAnswer({ commands }: Pipeline): boolean {
+  const [command] = commands;
+  if (command?.type === "group") {
+    return command.body.some(({ first, rest }) =>
+      [first, ...rest.map(({ pipeline }) => pipeline)].some(recordsAnswer),
+    );
+  }
+  if (!isSimple(command)) return false;
+  const name = command.words[0]?.value;
+  if (name === undefined) return true;
+  if (name === "echo" || name === "printf") {
+    return /GITHUB_(?:OUTPUT|ENV)/.test(outputFile(command)?.value ?? "");
+  }
+  return /^(?:exit|return|break|continue|true|:)$/.test(name);
+}
+
+/** `cd dir`, unless `mkdir dir` comes before it in the same list. */
+function entersDirectory(command: Command, before: Pipeline[]): boolean {
+  if (
+    !isSimple(command) ||
+    !/^(?:cd|pushd)$/.test(command.words[0]?.value ?? "")
+  )
+    return false;
+  const directory = command.words[1]?.value;
+  if (directory === undefined || directory === "-") return false;
+  return !before.some(({ commands: [made] }) => {
+    if (!isSimple(made)) return false;
+    const { name, args } = unwrap(made);
+    return name === "mkdir" && args.some(({ value }) => value === directory);
+  });
+}
+
 /** Offset of `$?` when the statement starts by testing or saving it. */
 function readsStatus(statement: AndOr): number | null {
   let command = firstCommand(statement);
@@ -973,6 +1113,34 @@ function isFallible(run: Invocation): boolean {
         (!/^-[a-z]*[cep]$/.test(values[0] ?? "") ||
           /\brequire\(|\bopen\(|readFile/.test(values.join(" ")))
       );
+    default:
+      return /\.(?:sh|bash|py|js|mjs|rb)$/.test(name);
+  }
+}
+
+/**
+ * Scripts, uploads and build configuration. Downloads and package installs are left out: when one
+ * fails, a later command nearly always misses the file and fails as well.
+ */
+function isWork(run: Invocation): boolean {
+  if (readsHelp(run)) return false;
+  const { name, args } = run;
+  const values = args.map(({ value }) => value);
+  const text = values.join(" ");
+  switch (name) {
+    case "cmake":
+      return values[0] !== "-E";
+    case "configure":
+      return true;
+    case "aws":
+      return /\bs3 (?:cp|sync|mv)\b/.test(text);
+    case "gh":
+      return /^(?:release (?:create|upload)|workflow run)\b/.test(text);
+    case "node":
+    case "python":
+    case "python3":
+    case "ruby":
+      return /\.(?:py|js|mjs|cjs|ts|rb)$/.test(values[0] ?? "");
     default:
       return /\.(?:sh|bash|py|js|mjs|rb)$/.test(name);
   }
