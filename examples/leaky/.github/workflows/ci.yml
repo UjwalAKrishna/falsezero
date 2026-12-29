@@ -1,0 +1,15 @@
+name: CI
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: npm test --silent | tee test.log
+      - name: Install the CLI
+        run: curl -sSLo tool https://example.com/tool && chmod +x tool
+      - name: Read the version
+        run: echo "tag=$(gh release view --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+      - name: Lint
+        run: npm run lint || true

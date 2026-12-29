@@ -1,0 +1,57 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        run: npm test | tee test.log
+      - run: |
+          set -o pipefail
+          npm test | tee test.log
+      - run: |
+          npm test | tee test.log
+          exit "${PIPESTATUS[0]}"
+      - shell: bash -eo pipefail {0}
+        run: npm test | tee test.log
+      - name: Sources that do not fail
+        run: |
+          echo "deb https://example.com stable main" | sudo tee /etc/apt/sources.list.d/example.list
+          cat a.txt b.txt | sort | uniq
+          git log --oneline | head -5
+          npm --version | tee version.txt
+          ./tool --help | head -20
+      - name: grep decides
+        run: |
+          pytest --collect-only | grep test_login
+          npm run build 2>&1 | tee build.log
+          ! grep -i warning build.log
+      - name: jq -e fails when it reads nothing
+        run: token=$(curl -fsS https://example.com/token | jq -er .token)
+      - name: The output is wanted, not the status
+        run: |
+          make check-links 2>&1 | sed -n '/broken/p' > "$REPORT"
+          if [ -s "$REPORT" ]; then gh issue edit 1 --body-file "$REPORT"; fi
+          count=$(npm run lint --silent | grep -c warning)
+          echo "$count"
+      - run: npm test | tee test.log || true # falsezero-ignore or-true
+      - name: The step may fail anyway
+        continue-on-error: true
+        run: ./notify.sh | tee notify.log
+      - name: Without the installer a later command fails
+        run: |
+          curl -sfL https://get.k3s.io | sh -
+          sudo k3s kubectl get nodes
+      - run: |
+          curl -sfL https://get.k3s.io | sh -
+          sudo chmod -R a+rw /etc/rancher/k3s
+  other-shell:
+    runs-on: windows-latest
+    steps:
+      - run: npm test | tee test.log
+  default-shell:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: npm test | tee test.log

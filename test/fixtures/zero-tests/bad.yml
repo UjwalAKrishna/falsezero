@@ -1,0 +1,18 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # want zero-tests
+      - run: npx jest --passWithNoTests
+      # want zero-tests
+      - run: npm test -- --passWithNoTests
+      # want zero-tests
+      - run: npm run test --if-present
+      - run: |
+          # want zero-tests
+          cargo nextest run --no-tests=pass
+          # want zero-tests
+          mvn -B verify -DfailIfNoTests=false
+          # want zero-tests
+          npx playwright test --pass-with-no-tests

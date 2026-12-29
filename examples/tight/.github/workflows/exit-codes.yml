@@ -1,0 +1,11 @@
+name: Exit codes
+on: pull_request
+jobs:
+  falsezero:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: UjwalAKrishna/falsezero@v1

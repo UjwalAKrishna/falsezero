@@ -1,0 +1,15 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Default shell has errexit
+        run: |
+          # want and-list
+          ./configure && cp config.h include/
+          tool --version || echo "not installed"
+      - shell: bash
+        run: |
+          # want and-list
+          cmake -B build && cmake --build build
+          echo "built"

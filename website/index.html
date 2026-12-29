@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>falsezero: find CI steps that fail and still turn green</title>
+<meta name="description" content="Linter for GitHub Actions workflows and shell scripts that finds commands which can fail while the step still exits 0: missing pipefail, curl without --fail, masked exit codes.">
+<link rel="canonical" href="https://falsezero.pages.dev/">
+<meta name="theme-color" content="#080706" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf7f4" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="falsezero: find CI steps that fail and still turn green">
+<meta property="og:description" content="Finds the commands in your workflows and shell scripts that can fail while the step still exits 0.">
+<meta property="og:url" content="https://falsezero.pages.dev/">
+<meta property="og:image" content="https://falsezero.pages.dev/og-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="falsezero report naming a pipe without pipefail and a curl without --fail in a sample workflow">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="falsezero: find CI steps that fail and still turn green">
+<meta name="twitter:description" content="Finds the commands in your workflows and shell scripts that can fail while the step still exits 0.">
+<meta name="twitter:image" content="https://falsezero.pages.dev/og-preview.png">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+<link rel="stylesheet" href="terminal-player.css?v=1">
+<link rel="stylesheet" href="styles.css?v=1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "falsezero",
+  "description": "Command line linter that finds commands in CI workflows and shell scripts that can fail while the step still exits 0.",
+  "url": "https://falsezero.pages.dev/",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS, Windows",
+  "softwareRequirements": "Node.js 22 or later",
+  "softwareVersion": "1.0.0",
+  "license": "https://opensource.org/license/mit",
+  "codeRepository": "https://github.com/UjwalAKrishna/falsezero",
+  "author": { "@type": "Person", "name": "Ujwal A Krishna" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"></div>
+<div class="backdrop" aria-hidden="true"><i class="grid"></i><i class="glow one"></i><i class="glow two"></i><i class="glow three"></i></div>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="logo.svg?v=1" alt="falsezero" width="144" height="36"></a>
+    <nav aria-label="Primary">
+      <a href="#checks">The problem</a>
+      <a href="#rules">Rules</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-gh" href="https://github.com/UjwalAKrishna/falsezero">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>For GitHub Actions and shell scripts</p>
+    <h1 id="hero-title">Your CI says green. <span class="grad">Did it pass?</span></h1>
+    <p class="lede">falsezero finds the commands in your workflows and scripts that can fail while the step still exits 0, and says how to keep the status.</p>
+    <div class="ring pill">
+      <div class="command">
+        <span class="dollar" aria-hidden="true">$</span>
+        <pre><code id="hero-command">npx falsezero</code></pre>
+        <button type="button" class="copy" data-copy="hero-command" aria-label="Copy the install command">Copy</button>
+      </div>
+    </div>
+    <p class="actions">
+      <a class="button primary magnetic" href="https://github.com/UjwalAKrishna/falsezero">View on GitHub</a>
+      <a class="button magnetic" href="#demo">Watch the demo</a>
+    </p>
+    <p class="note">Node.js 22 or later. Never runs your scripts, no network calls. MIT licence.</p>
+
+    <div id="replay" class="stage">
+      <h2 class="visually-hidden">Replay of the real output</h2>
+      <div class="tilt">
+        <div id="terminal">
+          <p class="fallback">The interactive replay needs JavaScript. Run <code>npx falsezero</code> in a repository to see the report.</p>
+        </div>
+      </div>
+      <p class="stage-note">Captured by running the CLI on the sample projects in the repository. Pick a scene.</p>
+    </div>
+  </section>
+
+  <section id="checks" class="wrap section" aria-labelledby="checks-title">
+    <div class="head" data-reveal>
+      <p class="kicker">The problem</p>
+      <h2 id="checks-title">Six green checks. One of them is true.</h2>
+      <p>The shell reports the status of the last command it ran, which is often not the one you care about. This is the sample project in the repository, on a day when everything goes wrong.</p>
+    </div>
+    <div class="board glass" id="board" data-reveal>
+      <div class="board-head" aria-hidden="true"><span>What ran</span><span>What happened</span></div>
+      <ul class="rows" aria-label="Steps of the sample project that all show as passed, with what really happened">
+        <li class="row ok"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5"/></svg></span><span class="what"><strong>Checkout</strong><code>actions/checkout@v7</code></span><span class="verdict"><span class="shown-as">passed</span></span></li>
+        <li class="row error"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5"/><path class="slashed" d="M12 5c3 0 5 3 5 7s-2 7-5 7-5-3-5-7 2-7 5-7zM5 20 19 4"/></svg></span><span class="what"><strong>Unit tests</strong><code>npm test --silent | tee test.log</code></span><span class="verdict"><span class="shown-as" aria-hidden="true">passed</span><span class="really">tests failed, tee did not</span></span></li>
+        <li class="row error"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5"/><path class="slashed" d="M12 5c3 0 5 3 5 7s-2 7-5 7-5-3-5-7 2-7 5-7zM5 20 19 4"/></svg></span><span class="what"><strong>Install the CLI</strong><code>curl -sSLo tool https://example.com/tool</code></span><span class="verdict"><span class="shown-as" aria-hidden="true">passed</span><span class="really">a 404 page saved as the tool</span></span></li>
+        <li class="row error"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5"/><path class="slashed" d="M12 5c3 0 5 3 5 7s-2 7-5 7-5-3-5-7 2-7 5-7zM5 20 19 4"/></svg></span><span class="what"><strong>Read the version</strong><code>echo "tag=$(gh release view ...)" &gt;&gt; "$GITHUB_OUTPUT"</code></span><span class="verdict"><span class="shown-as" aria-hidden="true">passed</span><span class="really">gh failed inside echo</span></span></li>
+        <li class="row warn"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5"/><path class="slashed" d="M12 5c3 0 5 3 5 7s-2 7-5 7-5-3-5-7 2-7 5-7zM5 20 19 4"/></svg></span><span class="what"><strong>Lint</strong><code>npm run lint || true</code></span><span class="verdict"><span class="shown-as" aria-hidden="true">passed</span><span class="really">result thrown away</span></span></li>
+        <li class="row error"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5"/><path class="slashed" d="M12 5c3 0 5 3 5 7s-2 7-5 7-5-3-5-7 2-7 5-7zM5 20 19 4"/></svg></span><span class="what"><strong>Release</strong><code>version=$(jq -r .version package.json)</code></span><span class="verdict"><span class="shown-as" aria-hidden="true">passed</span><span class="really">jq printed the word null</span></span></li>
+      </ul>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="tally">
+        <p><strong class="bad">4 errors</strong>, <strong class="soso">1 warning</strong> in the sample project</p>
+        <button type="button" class="button replay" id="board-replay" hidden>Scan again</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules" class="wrap section" aria-labelledby="rules-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Rules</p>
+      <h2 id="rules-title">Eight rules. Quiet unless it matters.</h2>
+    </div>
+    <div class="bento">
+      <article class="card span4" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 10v4M12 17h.01"/></svg>
+        <h3>What it reports</h3>
+        <p>Errors are statuses lost by accident and make the exit code 1. Warnings are statuses given up on purpose or often caught later, and do so only with <code>--strict</code>.</p>
+        <table class="findings">
+          <thead><tr><th scope="col">Rule</th><th scope="col">Reports</th><th scope="col">Severity</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>curl-no-fail</code></th><td><code>curl</code> without <code>--fail</code> where an HTTP error page would pass as success</td><td><span class="severity error">error</span></td></tr>
+            <tr><th scope="row"><code>jq-null</code></th><td><code>jq</code> without <code>-e</code> as a condition, or its <code>null</code> tested with <code>-z</code> or <code>-n</code></td><td><span class="severity error">error</span></td></tr>
+            <tr><th scope="row"><code>pipefail</code></th><td>A test, build or download piped into a filter such as <code>tee</code> without <code>pipefail</code></td><td><span class="severity error">error</span></td></tr>
+            <tr><th scope="row"><code>masked-status</code></th><td>A failure hidden by <code>export</code>, <code>local</code> or <code>echo</code>, and <code>$?</code> read too late</td><td><span class="severity error">error</span></td></tr>
+            <tr><th scope="row"><code>and-list</code></th><td>A failing test, build or <code>cd</code> before <code>&amp;&amp;</code>, which <code>set -e</code> does not act on</td><td><span class="severity warning">warning</span></td></tr>
+            <tr><th scope="row"><code>or-true</code></th><td><code>|| true</code> after a test, lint or build command</td><td><span class="severity warning">warning</span></td></tr>
+            <tr><th scope="row"><code>continue-on-error</code></th><td><code>continue-on-error: true</code> on such a step when nothing reads its outcome</td><td><span class="severity warning">warning</span></td></tr>
+            <tr><th scope="row"><code>zero-tests</code></th><td>Flags that let a run without tests pass, such as <code>--passWithNoTests</code></td><td><span class="severity warning">warning</span></td></tr>
+          </tbody>
+        </table>
+      </article>
+      <article class="card span2" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h5M15 15l2.5 2.5L22 13"/></svg>
+        <h3>Knows the shell</h3>
+        <p>A step without <code>shell</code> runs <code>bash -e</code>, without <code>pipefail</code>. <code>shell: bash</code> turns it on. falsezero follows that, <code>defaults</code>, custom templates, shebang flags and <code>set</code>.</p>
+      </article>
+      <article class="card span2" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
+        <h3>Reads the next lines</h3>
+        <p>A download checked by <code>tar</code> or <code>sha256sum</code>, a log that <code>grep</code> examines, a status read from <code>PIPESTATUS</code> or <code>steps.&lt;id&gt;.outcome</code>: no finding.</p>
+      </article>
+      <article class="card span3" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M4 12h11M11 8l4 4-4 4"/></svg>
+        <h3>Honest exit codes</h3>
+        <dl class="codes">
+          <div><dt>0</dt><dd>Nothing found</dd></div>
+          <div><dt>1</dt><dd>Findings</dd></div>
+          <div><dt>2</dt><dd>Usage error, nothing to check, or a file it could not read</dd></div>
+        </dl>
+      </article>
+      <article class="card span3" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>
+        <h3>What it is not</h3>
+        <ul class="not">
+          <li><strong>Not a style checker.</strong> ShellCheck covers shell mistakes in general, and actionlint covers workflow syntax.</li>
+          <li><strong>Not a proof.</strong> A clean report means none of these eight patterns was found.</li>
+          <li><strong>Not for every shell.</strong> PowerShell, <code>cmd</code> and Python steps are skipped and counted.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="how-title">
+    <div class="head" data-reveal>
+      <p class="kicker">How it works</p>
+      <h2 id="how-title">It follows the exit status</h2>
+    </div>
+    <ol class="steps" data-reveal>
+      <li><span class="num" aria-hidden="true">1</span><h3>Read the scripts</h3><p>Every <code>run</code> step in your workflows and composite actions, and every <code>.sh</code> and <code>.bash</code> file, is parsed into a syntax tree. Nothing is executed.</p></li>
+      <li><span class="num" aria-hidden="true">2</span><h3>Follow the status</h3><p>For each test, build and download command it works out where the exit status goes under the shell options of that step.</p></li>
+      <li><span class="num" aria-hidden="true">3</span><h3>Report the losses</h3><p>You get the line, what replaces the status and the fix, as text, JSON or SARIF.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap section" aria-labelledby="output-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Examples</p>
+      <h2 id="output-title">Real command, real output</h2>
+      <p>The sample project <code>examples/leaky</code> in the repository.</p>
+    </div>
+    <div class="outputs">
+      <figure class="console block wide" data-reveal>
+        <figcaption><code>falsezero examples/leaky</code></figcaption>
+        <pre tabindex="0"><code><b>examples/leaky/.github/workflows/ci.yml:9</b>  <span class="r">error</span>  pipefail<span class="d">  test / Unit tests</span>
+    run: npm test --silent | tee test.log
+    "npm test --silent" is piped into tee without pipefail: if it fails, the pipeline still has
+    the exit status of tee. Add "set -o pipefail", or "shell: bash" to a workflow step.
+
+<b>examples/leaky/.github/workflows/ci.yml:11</b>  <span class="r">error</span>  curl-no-fail<span class="d">  test / Install the CLI</span>
+    run: curl -sSLo tool https://example.com/tool &amp;&amp; chmod +x tool
+    curl without --fail exits 0 on a 404 or 500, and saves the error page. Add --fail.
+
+<b>examples/leaky/.github/workflows/ci.yml:13</b>  <span class="r">error</span>  masked-status<span class="d">  test / Read the version</span>
+    run: echo "tag=$(gh release view --json tagName --jq .tagName)" &gt;&gt; "$GITHUB_OUTPUT"
+    The exit status of "gh release view" is lost inside echo, so a failure writes an empty value
+    and the step goes on. Assign the output to a variable first.
+
+<b>examples/leaky/.github/workflows/ci.yml:15</b>  <span class="y">warning</span>  or-true<span class="d">  test / Lint</span>
+    run: npm run lint || true
+    "npm run lint" can fail and "|| true" makes the step pass anyway.
+
+<b>examples/leaky/scripts/release.sh:4</b>  <span class="r">error</span>  jq-null<span class="d"></span>
+    version=$(jq -r .version package.json)
+    jq prints the text "null" when '.version' is missing, so the later test for an empty version
+    never catches it. Use jq -e, or add '// empty' to the filter.
+
+<span class="r">4 errors</span>, <span class="y">1 warning</span> in 5 scripts from 2 files</code></pre>
+      </figure>
+      <figure class="console block" data-reveal>
+        <figcaption>Accept one finding, with a reason</figcaption>
+        <pre tabindex="0"><code>- name: Lint
+  <span class="d"># falsezero-ignore or-true -- known failures</span>
+  run: npm run lint || true</code></pre>
+      </figure>
+      <div class="card flags" data-reveal>
+        <h3>Flags</h3>
+        <p><code>falsezero [path...] [flags]</code></p>
+        <dl>
+          <div><dt><code>--disable &lt;rule&gt;</code></dt><dd>Turn a rule off; repeatable</dd></div>
+          <div><dt><code>--ignore &lt;glob&gt;</code></dt><dd>Skip matching paths; repeatable</dd></div>
+          <div><dt><code>--strict</code></dt><dd>Exit 1 on warnings too</dd></div>
+          <div><dt><code>--json</code>, <code>--sarif</code></dt><dd>Print a JSON or SARIF report</dd></div>
+          <div><dt><code>-o &lt;file&gt;</code></dt><dd>Write that report to a file, print text</dd></div>
+          <div><dt><code>-</code></dt><dd>Read a script or workflow from stdin</dd></div>
+          <div><dt><code>-h</code>, <code>-v</code></dt><dd>Help and version</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="wrap section" aria-labelledby="install-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Install</p>
+      <h2 id="install-title">Add it to your repository</h2>
+      <p>No configuration file. Run it from the root of the repository.</p>
+    </div>
+    <div class="tabs glass" data-tabs data-reveal>
+      <div class="panel" id="panel-npx">
+        <h3>npx</h3>
+        <p>Run it once, with nothing to install first.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-npx">npx falsezero</code></pre>
+          <button type="button" class="copy" data-copy="snippet-npx" aria-label="Copy the npx command">Copy</button>
+        </div>
+      </div>
+      <div class="panel" id="panel-action">
+        <h3>GitHub Action</h3>
+        <p>Inputs: <code>path</code>, <code>args</code> and <code>version</code>.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-action">name: Exit codes
+on: pull_request
+jobs:
+  falsezero:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: UjwalAKrishna/falsezero@v1</code></pre>
+          <button type="button" class="copy" data-copy="snippet-action" aria-label="Copy the GitHub Actions workflow">Copy</button>
+        </div>
+      </div>
+      <div class="panel" id="panel-precommit">
+        <h3>pre-commit</h3>
+        <p>Checks the workflows and scripts in the commit.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-precommit">repos:
+  - repo: https://github.com/UjwalAKrishna/falsezero
+    rev: v1.0.0
+    hooks:
+      - id: falsezero</code></pre>
+          <button type="button" class="copy" data-copy="snippet-precommit" aria-label="Copy the pre-commit configuration">Copy</button>
+        </div>
+      </div>
+      <div class="panel" id="panel-stdin">
+        <h3>stdin</h3>
+        <p>Check a script before it is a file.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-stdin">cat deploy.sh | npx falsezero -
+cat ci.yml | npx falsezero - --stdin-filename ci.yml --json</code></pre>
+          <button type="button" class="copy" data-copy="snippet-stdin" aria-label="Copy the stdin commands">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo" class="wrap section" aria-labelledby="demo-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Demo</p>
+      <h2 id="demo-title">Watch it run</h2>
+    </div>
+    <div class="video ring" data-reveal>
+      <video controls muted playsinline preload="metadata" poster="poster.jpg?v=1" width="1920" height="1080">
+        <source src="demo.mp4?v=1" type="video/mp4">
+        <p>Your browser cannot play this video. <a href="demo.mp4?v=1">Download the demo (MP4)</a>.</p>
+      </video>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap section narrow" aria-labelledby="faq-title">
+    <div class="head" data-reveal>
+      <p class="kicker">FAQ</p>
+      <h2 id="faq-title">Common questions</h2>
+    </div>
+    <div class="faq" data-reveal>
+      <details><summary>Does GitHub not set <code>pipefail</code> for me?</summary><p>Only when the step or <code>defaults</code> says <code>shell: bash</code>. Without a <code>shell</code>, the step runs <code>bash -e</code>, and a pipe reports its last command.</p></details>
+      <details><summary>Does it run my scripts?</summary><p>No. It parses them. It makes no network calls either.</p></details>
+      <details><summary>How often is it wrong?</summary><p>In a measured run over the workflows of 28 open source repositories that were not used to tune the rules, 5 of 35 findings were wrong. The counts, and what was changed after that, <a href="https://github.com/UjwalAKrishna/falsezero#measured-on-real-repositories">are in the README</a>.</p></details>
+      <details><summary>How do I accept a finding?</summary><p>Put <code># falsezero-ignore &lt;rule&gt;</code> at the end of the line or on the line above. Text after <code>--</code> is a reason.</p></details>
+      <details><summary>Why does it say nothing about a script without <code>set -e</code>?</summary><p>There, a failure in the middle never stops the script, with or without <code>pipefail</code> or <code>--fail</code>. falsezero reports only what the last command, or a condition, gets wrong.</p></details>
+      <details><summary>Why did it exit 2?</summary><p>There was nothing to check, or a file could not be parsed. A linter about false greens should not be green about a file it did not read.</p></details>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="cta-title">
+    <div class="ring cta" data-reveal>
+      <div class="cta-inner">
+        <h2 id="cta-title">Find out what your green checks hide.</h2>
+        <p>If it gets a script of yours wrong, that script is a useful bug report.</p>
+        <div class="console compact">
+          <pre tabindex="0"><code id="cta-command">npx falsezero</code></pre>
+          <button type="button" class="copy" data-copy="cta-command" aria-label="Copy the npx command">Copy</button>
+        </div>
+        <p class="actions">
+          <a class="button primary magnetic" href="https://github.com/UjwalAKrishna/falsezero">Star on GitHub</a>
+          <a class="button magnetic" href="https://github.com/UjwalAKrishna/falsezero/issues">Report an issue</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>falsezero is released under the <a href="https://github.com/UjwalAKrishna/falsezero/blob/main/LICENSE">MIT licence</a>.</p>
+    <ul>
+      <li><a href="https://github.com/UjwalAKrishna/falsezero">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/falsezero">npm</a></li>
+      <li><a href="https://github.com/UjwalAKrishna/falsezero/issues">Issues</a></li>
+      <li><a href="https://github.com/UjwalAKrishna/falsezero/releases">Releases</a></li>
+      <li><a href="https://github.com/UjwalAKrishna/falsezero#readme">Documentation</a></li>
+    </ul>
+  </div>
+</footer>
+<p id="status" class="visually-hidden" role="status"></p>
+</body>
+</html>

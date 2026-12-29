@@ -1,0 +1,6 @@
+- id: falsezero
+  name: falsezero
+  description: Find CI commands that can fail while the step still exits 0.
+  entry: falsezero
+  language: node
+  files: '(^|/)(\.github/workflows/[^/]+\.ya?ml|action\.ya?ml|[^/]+\.(sh|bash))$'

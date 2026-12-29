@@ -1,0 +1,43 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Default shell has no pipefail
+        run: |
+          mkdir -p logs
+          # want pipefail
+          npm test 2>&1 | tee logs/test.log
+      # want pipefail
+      - run: go test -json ./... | gotestfmt
+      - run: |
+          # want pipefail
+          curl -fsSL https://example.com/install.sh | sh
+          # want pipefail
+          curl -fsSL https://example.com/install.sh | sudo bash -s -- --yes
+      - shell: bash -e {0}
+        run: |
+          # want pipefail
+          ./scripts/verify.sh | tee verify.log
+          # want pipefail
+          cargo clippy --message-format short 2>&1 | grep -v Compiling
+      - run: |
+          # want pipefail
+          tag=$(curl -fsS https://example.com/latest.json | jq -r .tag)
+          echo "$tag"
+      # want pipefail
+      - run: make check | tee check.log || exit 1
+      - name: The runner already has a kubectl
+        run: |
+          # want pipefail
+          curl -fsSL https://example.com/kubectl/install.sh | sh
+          kubectl version --client
+      - name: The missing tool is not noticed
+        run: |
+          # want pipefail
+          curl -sfL https://get.k3s.io | sh -
+          k3s --version || true
+      - run: |
+          # want pipefail
+          curl -sfL https://get.k3s.io | sh -
+          if [ -n "$DEBUG" ]; then k3s --version; fi
